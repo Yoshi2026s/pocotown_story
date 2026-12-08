@@ -1,13 +1,20 @@
 {
   "name": "pocotown_story",
   "private": true,
-  "description": "ポコタウン物語（試作）。ゲーム本体は依存なし。ここの依存はテスト用だけ。",
+  "description": "ポコタウン物語（試作）。ゲーム本体は依存なし。ここの依存は開発用（テスト・lint）だけ。",
   "scripts": {
     "serve": "node tools/serve.js prototype 5173",
-    "check": "node --check prototype/render.js && node --check prototype/game.js && node --check tools/serve.js",
-    "test": "npm run check && playwright test"
+    "phone": "node tools/serve.js prototype 5173 --lan",
+    "lint": "eslint .",
+    "check": "node tools/check-js.js",
+    "test": "npm run lint && npm run check && playwright test"
   },
   "devDependencies": {
-    "@playwright/test": "^1.65.2"
+    "@playwright/test": "^1.65.2",
+    "eslint": "^10.16.0",
+    "globals": "^17.15.0"
+  },
+  "engines": {
+    "node": ">=22 <23"
   }
 }

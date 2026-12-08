@@ -1,11 +1,13 @@
 // 試作版をスマホやブラウザで確かめるための、小さなローカルサーバー（依存パッケージなし）
-// 使い方: node tools/serve.js [フォルダ] [ポート]   例: node tools/serve.js prototype 5173
-// 同じWi-Fiのスマホから開くときは HOST=0.0.0.0 を付けて起動する
-const http = require('http'), fs = require('fs'), path = require('path');
-const root = path.resolve(process.argv[2] || 'prototype');
+// 使い方: node tools/serve.js [フォルダ] [ポート] [--lan]   例: node tools/serve.js prototype 5173
+// --lan（または HOST=0.0.0.0）で、同じWi-Fiのスマホから開けるようにし、スマホ用のURLを表示する
+const http = require('http'), fs = require('fs'), path = require('path'), os = require('os');
+const args = process.argv.slice(2).filter(a => !a.startsWith('--'));
+const lan = process.argv.includes('--lan');
+const root = path.resolve(args[0] || 'prototype');
 const realRoot = fs.realpathSync(root);
-const port = +process.argv[3] || 5173;
-const host = process.env.HOST || '127.0.0.1';
+const port = +args[1] || 5173;
+const host = process.env.HOST || (lan ? '0.0.0.0' : '127.0.0.1');
 const types = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
   '.md': 'text/plain; charset=utf-8', '.webmanifest': 'application/manifest+json; charset=utf-8',
@@ -28,4 +30,12 @@ http.createServer((req, res) => {
       res.end(data);
     });
   });
-}).listen(port, host, () => console.log(`serving ${root} on http://${host === '0.0.0.0' ? 'localhost' : host}:${port}/`));
+}).listen(port, host, () => {
+  console.log(`serving ${root} on http://${host === '0.0.0.0' ? 'localhost' : host}:${port}/`);
+  if (host === '0.0.0.0') {
+    // スマホで開くURL（同じWi-Fiにつながっていること。初回は Windows のファイアウォールで許可が要ることがある）
+    const ips = Object.values(os.networkInterfaces()).flat().filter(i => i && i.family === 'IPv4' && !i.internal).map(i => i.address);
+    if (!ips.length) console.log('スマホ用のURLが見つかりません（Wi-Fiにつながっていますか？）');
+    else console.log(['スマホで開くURL:', ...ips.map(ip => `  http://${ip}:${port}/`)].join('\n'));
+  }
+});

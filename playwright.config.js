@@ -1,7 +1,8 @@
 // 試作版の自動テスト（実ブラウザで遊ぶ流れを確かめる）。スマホ縦画面を基準にする。
 const { defineConfig } = require('@playwright/test');
 
-const PORT = 5199;   // 開発用の 5173 と重ならないようにする
+// 開発用の 5173 と重ならないようにする。Codex と同時に動かすときは TEST_PORT=5200（AGENTS.md）
+const PORT = Number(process.env.TEST_PORT || 5199);
 
 module.exports = defineConfig({
   testDir: 'tests',
@@ -25,6 +26,7 @@ module.exports = defineConfig({
   webServer: {
     command: `node tools/serve.js prototype ${PORT}`,
     url: `http://127.0.0.1:${PORT}/index.html`,
-    reuseExistingServer: !process.env.CI,
+    // 起動済みのサーバーは使い回さない（別の作業フォルダのゲームをテストして合格してしまうのを防ぐ）
+    reuseExistingServer: false,
   },
 });
