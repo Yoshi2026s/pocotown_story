@@ -29,6 +29,7 @@
   - 遊ぶ流れや保存まわりを変えたら `tests/` にテストを足す。テストを弱めたり飛ばしたりして通さない
   - lint だけ：`npm run lint`
 - Node.js は `.nvmrc` の版（22）を使う。Python は使わない（入っていない環境がある）。スクリプトは Node.js で書く。
+- CIは公式Playwrightイメージに含まれるChromiumを使う。Playwrightを更新するときは、`package-lock.json` と `.github/workflows/test.yml` のイメージタグ・ダイジェストの版をそろえる。
 - 保存は localStorage の `pocotown_proto_v1`。確認でテスト用データを入れたら元に戻す（プレイ途中のデータを消さない）。
 - 読み込み順は `prototype/index.html` の `<script>` の順。ファイルを足したらそこに書き、順番の理由をコメントで残す。
 
