@@ -1,0 +1,9 @@
+{
+  "name": "ポコタウン物語 試作",
+  "short_name": "ポコタウン",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#1b2731",
+  "theme_color": "#2c5a98"
+}

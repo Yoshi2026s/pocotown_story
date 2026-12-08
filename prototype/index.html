@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ポコタウン物語 試作（2日間）</title>
+<meta name="theme-color" content="#2c5a98">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <header id="hud">
+    <div id="dayinfo"></div>
+    <div id="resinfo"></div>
+  </header>
+  <div id="viewport">
+    <canvas id="cv" aria-label="町の様子"></canvas>
+    <div id="overlay" aria-hidden="true"></div>
+    <div id="ribbon" hidden></div>
+    <div id="draghint">ドラッグで町を見わたせます</div>
+    <div id="phonewrap" hidden>
+      <div class="phone2">
+        <div class="notch"></div>
+        <div id="pbar"></div>
+        <div class="pscreen">
+          <canvas id="pcv" width="120" height="120"></canvas>
+          <div id="ptitle"></div>
+        </div>
+        <div id="ppin"></div>
+        <div id="pcomments"></div>
+      </div>
+    </div>
+    <div id="splash" hidden></div>
+  </div>
+  <div id="savewarn" hidden>保存できませんでした。ブラウザの設定で保存が止められている可能性があります。</div>
+  <main id="panel"></main>
+  <nav id="bottombar">
+    <button id="btn-journal" type="button"><span class="ic">📖</span>日誌</button>
+    <button id="btn-res" type="button"><span class="ic">👥</span>住人</button>
+    <button id="btn-menu" type="button"><span class="ic">☰</span>メニュー</button>
+  </nav>
+</div>
+<div id="rotate" aria-live="polite"><div class="rot-phone"></div><b>スマホを縦向きにしてください</b><span>このゲームは縦画面で遊びます</span></div>
+<div id="modal" hidden>
+  <div id="modal-box">
+    <div id="modal-body"></div>
+    <button id="modal-close" type="button">閉じる</button>
+  </div>
+</div>
+<script src="render.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
