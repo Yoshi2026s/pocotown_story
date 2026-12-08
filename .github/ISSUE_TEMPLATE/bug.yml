@@ -1,0 +1,24 @@
+name: 不具合・試遊の報告
+description: 遊んでいて困ったこと、おかしな動き
+title: "[報告] "
+body:
+  - type: input
+    id: device
+    attributes:
+      label: 機種とブラウザ
+      placeholder: "iPhone 15 / Safari、Pixel 8 / Chrome など"
+    validations: { required: true }
+  - type: textarea
+    id: where
+    attributes:
+      label: どこで、何をしたら、どうなったか
+      placeholder: "2日目の朝、「次へ」を押したら…"
+    validations: { required: true }
+  - type: textarea
+    id: expect
+    attributes:
+      label: 本当はどうなってほしかったか
+  - type: textarea
+    id: shot
+    attributes:
+      label: スクリーンショット・画面収録（あれば）

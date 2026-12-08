@@ -1,0 +1,40 @@
+name: エージェントの作業
+description: Claude Code か Codex に渡す作業。着手前に、触るファイルを決めて衝突を防ぐ
+title: "[作業] "
+labels: []
+body:
+  - type: dropdown
+    id: owner
+    attributes:
+      label: 担当
+      options: [Claude, Codex, 人]
+    validations: { required: true }
+  - type: textarea
+    id: goal
+    attributes:
+      label: 目的
+      description: 何のために、何をするか
+    validations: { required: true }
+  - type: textarea
+    id: done
+    attributes:
+      label: 完了条件
+      description: どうなったら終わりか（確かめ方も）
+    validations: { required: true }
+  - type: textarea
+    id: files
+    attributes:
+      label: 触るファイル
+      description: もう片方のエージェントと重ならないか確かめる
+      placeholder: "prototype/game.js（保存まわり）, tests/game.spec.js"
+    validations: { required: true }
+  - type: input
+    id: branch
+    attributes:
+      label: ブランチ
+      placeholder: "claude/… または codex/…"
+  - type: textarea
+    id: dont
+    attributes:
+      label: してはいけないこと
+      placeholder: "保存データの形を変えない、など"

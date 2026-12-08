@@ -23,24 +23,21 @@
 - 合格の目安：2日目の朝の質問「今朝、印象に残ったことは？」に、昨夜の配信と来訪した人を結びつける言葉が**自分から**出るか
 - 回答は、終わりの画面の「回答と選んだことをコピー」で集めます
 
-#### 開発者向け：ローカルで動かす
-Node.js だけで動きます（依存パッケージなし）。
+#### 遊べるURL
+main に入った版は GitHub Pages で公開しています：https://yoshi2026s.github.io/pocotown_story/
 
-```powershell
-node tools/serve.js prototype 5173
-```
-
-http://localhost:5173/ を開きます。同じWi-Fiのスマホで試すときは `$env:HOST='0.0.0.0'` を付けて起動し、スマホで `http://<このPCのIPアドレス>:5173/` を開きます（Windows のファイアウォールで許可が必要なことがあります）。
-
-#### 開発者向け：自動テスト
+#### 開発者向け
+開発のルールは [AGENTS.md](AGENTS.md)（Claude Code・Codex 共通）、決めたことは [docs/decisions.md](docs/decisions.md) にあります。Node.js 22 で動きます（ゲーム本体は依存なし）。
 
 ```powershell
 npm ci
 npx playwright install chromium
-npm test
+npm run serve   # http://localhost:5173/
+npm run phone   # 同じWi-Fiのスマホ用。表示されたURLをスマホで開く
+npm test        # lint → 構文チェック → スマホ縦画面の実ブラウザテスト
 ```
 
-構文チェックと、スマホ縦画面（375×812）の実ブラウザでのテストが走ります。GitHub でもプッシュとプルリクエストのたびに自動で走ります。
+実機での確認項目は [docs/実機チェック.md](docs/実機チェック.md)。GitHub ではプッシュとプルリクエストのたびにテストが走ります。
 
 | ドキュメント | 内容 |
 |---|---|
