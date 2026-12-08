@@ -111,6 +111,49 @@ test('中身の欠けた保存データも、壊れたものとして守る', as
   expect(await page.evaluate(k => localStorage.getItem(k), SAVE_KEY)).toBe(broken);
 });
 
+test('別のタブで先に進んだら、古いタブは保存しない', async ({ page, context }) => {
+  await page.goto('/index.html');
+  await go(page).click();                                   // 1つ目のタブで昼へ（保存される）
+  await expect(go(page)).toHaveText('昼を進める');
+  const page2 = await context.newPage();
+  await page2.goto('/index.html');
+  await expect(go(page2)).toHaveText('昼を進める');
+  await go(page2).click();                                  // 2つ目のタブで先に進める
+  await expect(page2.locator('#put')).toBeVisible();
+  const ahead = await readSave(page2);
+  await go(page).click();                                   // 古いタブで操作
+  await expect(page.locator('#savewarn')).toContainText('別のタブ');
+  const after = await readSave(page);
+  expect(after.rev).toBe(ahead.rev);
+  expect(after.phase).toBe(ahead.phase);
+  await page2.close();
+});
+
+test('知らない新しい版の保存データは、読み込まず上書きもしない', async ({ page }) => {
+  await page.goto('/index.html');
+  await go(page).click();
+  const future = await page.evaluate(k => {
+    const s = JSON.parse(localStorage.getItem(k)); s.v = 2; s.rev = 99; s.future = true;
+    const raw = JSON.stringify(s); localStorage.setItem(k, raw); return raw;
+  }, SAVE_KEY);
+  await go(page).click();                                   // 開いたままの古いタブで操作しても
+  await expect(page.locator('#savewarn')).toBeVisible();
+  expect(await page.evaluate(k => localStorage.getItem(k), SAVE_KEY)).toBe(future);
+  await page.reload();                                      // 開き直しても
+  await expect(page.locator('#savewarn')).toContainText('読み込めませんでした');
+  expect(await page.evaluate(k => localStorage.getItem(k), SAVE_KEY)).toBe(future);
+});
+
+test('2日目の昼の案内は、確かめたい仕組みを明かさない', async ({ page }) => {
+  await playDay1(page);
+  const visits = (await readSave(page)).visits.filter(v => v.day === 2).length;
+  for (let i = 0; i < visits; i++) await page.locator('#next').click();
+  await go(page).click();                                   // 昼の仕事を決める
+  await expect(page.locator('#panel h2')).toContainText('昼：仕事を決める');
+  const hint = await page.locator('#panel .hint').first().textContent();
+  for (const word of ['覚えて', '見た配信', '別の枠']) expect(hint).not.toContain(word);
+});
+
 test('スマホを横にすると、縦向きの案内が出る', async ({ page }) => {
   await page.setViewportSize({ width: 812, height: 375 });
   await page.goto('/index.html');
