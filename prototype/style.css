@@ -70,7 +70,7 @@ img.face.big { width: 44px; height: 41px; border-radius: 10px; box-shadow: 0 2px
   box-shadow: 0 5px 0 var(--line), 0 10px 24px #0005; min-width: 200px; }
 #splash::before { content: ''; position: absolute; inset: 4px; border: 2px dashed #e8cfa0; border-radius: 11px; pointer-events: none; }
 #splash .sp-icon img { width: 32px; height: 32px; }
-#splash .sp-title { font-size: 24px; font-weight: 900; letter-spacing: .06em; }
+#splash .sp-title { font-size: 24px; font-weight: 900; letter-spacing: .06em; white-space: nowrap; }
 #splash .sp-sub { font-size: 13px; color: #7a6a5c; font-weight: bold; margin-top: 2px; }
 #splash.title { background: linear-gradient(#fff5f8, #ffe3ec); border-color: #8a3a58; box-shadow: 0 5px 0 #8a3a58, 0 10px 24px #0005; }
 #splash.title .sp-title { color: #8a3a58; font-size: 26px; }
