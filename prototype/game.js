@@ -29,7 +29,7 @@ const TASKS = {
 /* ---------- 状態 ---------- */
 function newState() {
   return {
-    v: 1,
+    v: SAVE_VERSION,
     rev: 0,                // 保存のたびに増える。古いタブからの上書きを止める
     day: 1,
     phase: 'morning',      // morning → day → place → night → broadcast → result → (翌朝) … → end
@@ -54,6 +54,7 @@ function newState() {
 }
 // 保存データがあるのに読めないときは、元のデータを消さないよう、
 // 「最初からやり直す」を押すまで保存を止める（初回起動とは区別する）
+const SAVE_VERSION = 1;   // 保存データの形の版（形を変えるときは docs/decisions.md の D8 に従う）
 let loadBroken = false;
 let S = load() || newState();
 
@@ -63,7 +64,7 @@ function load() {
   if (!raw) return null;            // 初回起動
   try {
     const s = JSON.parse(raw);
-    if (s && s.v === 1 && validState(s)) return s;
+    if (s && s.v === SAVE_VERSION && validState(s)) return s;
   } catch (e) { /* 下で読めなかった扱いにする */ }
   loadBroken = true;
   return null;
@@ -100,7 +101,11 @@ function showLoadBroken() {
   warn.hidden = false;
 }
 function storedRev() {
-  try { const s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); return s && s.v === 1 ? (s.rev || 0) : -1; }
+  try {
+    const s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null');
+    if (s && typeof s.v === 'number' && s.v !== SAVE_VERSION) return Infinity;   // 知らない版：上書きしない（D8）
+    return s && s.v === SAVE_VERSION ? (s.rev || 0) : -1;
+  }
   catch (e) { return -1; }
 }
 let staleTab = false;
@@ -330,7 +335,7 @@ function renderDay() {
   }).join('');
   const hint = S.day === 1
     ? '1日目は、みんなの仕事がもう決まっています。ソウは森で木材、ハルは椅子づくり、ミナは畑。2日目からは自分で選べます。'
-    : (S.day === 2 ? '朝に来た人たちは、前の夜に自分が見た配信のことを覚えています。別の枠を見た人は、その話をしません。' + (S.concern && !S.found.checked ? '森の「気になる話」は、確かめに行っても、ほかの仕事を優先してもかまいません。' : '')
+    : (S.day === 2 ? '今日から、みんなの仕事を自分で選べます。' + (S.concern && !S.found.checked ? '森の「気になる話」は、確かめに行っても、ほかの仕事を優先してもかまいません。' : '')
     : S.concern && !S.found.checked ? '森に「気になる話」の印があります。確かめに行ってもいいし、ほかの仕事を優先してもかまいません。' : '前の日の仕事が自動で選ばれています。変えたい人だけ選び直してください。');
   panel.innerHTML = `<h2>${seasonDay()}の昼：仕事を決める</h2><div class="hint">${hint}</div>${cards}
     <p class="sub">木材の消費：椅子1脚＝木材3（冬なら暖房3晩分）</p>
@@ -350,7 +355,6 @@ function resolveDay() {
   const log = [];
   const order = ['wood', 'check', 'field', 'chair', 'rest'];
   const sorted = [...S.residents].sort((a, b) => order.indexOf(a.task) - order.indexOf(b.task));
-  let madeChair = null;
   for (const r of sorted) {
     const d = resDef(r.id);
     S.lastTasks[r.id] = r.task;
@@ -378,7 +382,7 @@ function resolveDay() {
         S.res.wood -= 3; r.fatigue += 1;
         const first = !S.furniture.length;
         const f = { id: 'chair' + (S.nextFurnitureId++), kind: 'chair', mark: first ? '背もたれの節' : 'ハルの星の印', x: -1, y: -1, madeDay: S.day, movedDay: 0 };
-        S.furniture.push(f); madeChair = f;
+        S.furniture.push(f);
         log.push(`${d.name}：椅子を作った（${f.mark}）`);
         const cl = CHAIR_LINES[r.id]; say(r.id, first ? cl.first : cl.next);
         icon(r.id, '！', 2500);
@@ -724,6 +728,7 @@ function renderEnd() {
       `Q1 今朝、印象に残ったことは？：${S.answers.q1}`,
       `Q2 2日目の昼、何を選んだ？ どうして？：${S.answers.q2}`,
       '--- 選んだこと ---', ...S.choices,
+      '--- 端末 ---', `画面 ${innerWidth}×${innerHeight}（倍率 ${devicePixelRatio}）`, navigator.userAgent,
     ].join('\n');
     try { await navigator.clipboard.writeText(text); document.getElementById('copied').textContent = 'コピーしました。'; }
     catch (e) {
