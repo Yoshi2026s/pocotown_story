@@ -19,6 +19,10 @@ concurrency:
 jobs:
   test:
     runs-on: ubuntu-latest
+    # Keep this image in sync with the Playwright version in package-lock.json.
+    container:
+      image: mcr.microsoft.com/playwright:v1.65.2-resolute@sha256:c424a656aef80684464f8cf7d7b44317454ebe9899aeb231fc887767fcb28fab
+      options: --user 1001 --shm-size=2g --init
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
@@ -27,7 +31,6 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      - run: npx playwright install --with-deps --only-shell chromium
       - run: npm test
         env:
           CI: true
