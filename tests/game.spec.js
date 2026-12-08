@@ -1,0 +1,132 @@
+// 試作版の自動テスト：読み込み、1日目の流れ、保存からの再開、壊れた保存データの保護、横向きの案内
+const { test, expect } = require('@playwright/test');
+
+const SAVE_KEY = 'pocotown_proto_v1';
+const go = page => page.locator('#panel button.primary');
+
+// ページのエラーを集め、テストの最後に「エラーなし」を確かめる
+test.beforeEach(async ({ page }, info) => {
+  info.errors = [];
+  page.on('pageerror', e => info.errors.push(e.message));
+  page.on('console', m => { if (m.type() === 'error') info.errors.push(m.text()); });
+});
+test.afterEach(async ({}, info) => {
+  expect(info.errors, 'ページでエラーが出ていない').toEqual([]);
+});
+
+async function readSave(page) {
+  return page.evaluate(k => JSON.parse(localStorage.getItem(k) || 'null'), SAVE_KEY);
+}
+
+// 1日目を最後まで進めて、2日目の朝まで行く
+async function playDay1(page) {
+  await page.goto('/index.html');
+  await expect(page.locator('#panel h2')).toHaveText('雪解けの谷');
+  await go(page).click();                                   // 昼の仕事を決める
+  await expect(go(page)).toHaveText('昼を進める');
+  await go(page).click();
+  await page.locator('#put').click();                       // 椅子を町長宅に置く
+  await page.locator('[data-cell]:not([disabled])').first().click();
+  await expect(go(page)).toHaveText('夜の配信へ');
+  await go(page).click();
+  await expect(go(page)).toHaveText('配信を始める');
+  await go(page).click();
+  await expect(page.locator('#phonewrap')).toBeVisible();
+  // 枠ごとにコメントが流れ終わるとボタンが押せるようになる
+  while (true) {
+    const btn = go(page);
+    await expect(btn).toBeEnabled({ timeout: 20_000 });
+    const label = await btn.textContent();
+    await btn.click();
+    if (label.includes('配信を終える')) break;
+  }
+  await expect(page.locator('#phonewrap')).toBeHidden();
+  await expect(go(page)).toHaveText('翌朝へ');
+  await go(page).click();
+}
+
+test('読み込める：上の帯・町・下のボタンが出る', async ({ page }) => {
+  await page.goto('/index.html');
+  await expect(page.locator('#dayinfo')).toContainText('1');
+  await expect(page.locator('#resinfo .pill')).toHaveCount(3);
+  await expect(page.locator('#cv')).toBeVisible();
+  for (const id of ['#btn-journal', '#btn-res', '#btn-menu']) await expect(page.locator(id)).toBeVisible();
+  await expect(page.locator('#rotate')).toBeHidden();
+});
+
+test('1日目を遊び切ると、2日目の朝に常連が一度だけ来る', async ({ page }) => {
+  await playDay1(page);
+  await expect(page.locator('#panel h2')).toContainText('2日目の朝：来訪');
+  const s = await readSave(page);
+  expect(s.day).toBe(2);
+  const todays = s.visits.filter(v => v.day === 2);
+  expect(todays.length).toBeGreaterThan(0);
+  const coin = s.res.coin;
+
+  // 「次へ」を押す前に再読み込みしても、報酬と日誌は二重に増えない
+  const journalLen = s.journal.length;
+  await page.reload();
+  await expect(page.locator('#panel h2')).toContainText('2日目の朝：来訪');
+  const s2 = await readSave(page);
+  expect(s2.res.coin).toBe(coin);
+  expect(s2.journal.length).toBe(journalLen);
+
+  // 全員の来訪を読み終えると朝のまとめになる
+  for (let i = 0; i < todays.length; i++) await page.locator('#next').click();
+  await expect(page.locator('#panel h2')).toContainText('2日目の朝');
+  await expect(page.locator('#panel')).toContainText('今朝の来訪');
+});
+
+test('途中で閉じても、続きから再開できる', async ({ page }) => {
+  await page.goto('/index.html');
+  await go(page).click();
+  await expect(go(page)).toHaveText('昼を進める');
+  await page.reload();
+  await expect(go(page)).toHaveText('昼を進める');
+  expect((await readSave(page)).phase).toBe('day');
+});
+
+test('壊れた保存データは消さずに残し、案内を出す', async ({ page }) => {
+  await page.goto('/index.html');
+  await page.evaluate(k => localStorage.setItem(k, '{こわれたデータ'), SAVE_KEY);
+  await page.reload();
+  await expect(page.locator('#savewarn')).toBeVisible();
+  await expect(page.locator('#savewarn')).toContainText('読み込めませんでした');
+  // 操作しても上書きされない
+  await go(page).click();
+  expect(await page.evaluate(k => localStorage.getItem(k), SAVE_KEY)).toBe('{こわれたデータ');
+});
+
+test('中身の欠けた保存データも、壊れたものとして守る', async ({ page }) => {
+  await page.goto('/index.html');
+  await go(page).click();
+  const broken = await page.evaluate(k => {
+    const s = JSON.parse(localStorage.getItem(k));
+    s.phase = 'broadcast'; s.slots = [{ residentId: 'mina', theme: '部屋', show: null, no: 1 }]; s.broadcastIdx = 0;
+    s.broadcast = { watching: { momo: 0 }, scripts: [[{ who: 'a', text: 'b' }]] };   // ユウの視聴先が欠けている
+    const raw = JSON.stringify(s); localStorage.setItem(k, raw); return raw;
+  }, SAVE_KEY);
+  await page.reload();
+  await expect(page.locator('#savewarn')).toContainText('読み込めませんでした');
+  expect(await page.evaluate(k => localStorage.getItem(k), SAVE_KEY)).toBe(broken);
+});
+
+test('スマホを横にすると、縦向きの案内が出る', async ({ page }) => {
+  await page.setViewportSize({ width: 812, height: 375 });
+  await page.goto('/index.html');
+  await expect(page.locator('#rotate')).toBeVisible();
+  await expect(page.locator('#rotate')).toContainText('縦向き');
+  await page.setViewportSize({ width: 375, height: 812 });
+  await expect(page.locator('#rotate')).toBeHidden();
+});
+
+test('下のボタン：住人とメニューの窓が開いて閉じる', async ({ page }) => {
+  await page.goto('/index.html');
+  await page.locator('#btn-res').click();
+  await expect(page.locator('#modal')).toBeVisible();
+  await expect(page.locator('#modal-body .rescard')).toHaveCount(3);
+  await page.locator('#modal-close').click();
+  await expect(page.locator('#modal')).toBeHidden();
+  await page.locator('#btn-menu').click();
+  await expect(page.locator('#m-reset')).toBeVisible();
+});
