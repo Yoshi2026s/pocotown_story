@@ -10,7 +10,10 @@
 - 試作版：`node tools/serve.js prototype 5173` → http://localhost:5173/
   - Claude のブラウザ確認は `.claude/launch.json` の「pocotown」を使う
   - 同じWi-Fiのスマホで試すとき：PowerShell で `$env:HOST='0.0.0.0'; node tools/serve.js prototype 5173` を実行し、スマホで `http://<このPCのIPアドレス>:5173/` を開く
-- 構文チェック：`node --check prototype/render.js; node --check prototype/game.js`
+- テスト：`npm test`（構文チェック＋Playwright で実ブラウザのテスト。スマホ縦 375×812）。初回だけ `npm ci` と `npx playwright install chromium`
+  - テストは `tests/game.spec.js`。遊ぶ流れや保存まわりを変えたら、ここにテストを足す
+  - GitHub Actions（`.github/workflows/test.yml`）がプッシュとプルリクエストのたびに同じテストを走らせる
+- ゲーム本体は依存なし。`package.json` の依存はテスト用だけ
 - 読み込み順：`render.js`（描画）→ `game.js`（進行・保存）。ビルドなし、依存パッケージなし。
 - 保存は localStorage の `pocotown_proto_v1`。確認でテスト用データを入れたら、元に戻す（プレイ途中のデータを消さない）。
 
