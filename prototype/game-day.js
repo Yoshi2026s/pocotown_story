@@ -8,6 +8,7 @@ function houseCellTapped(cx, cy) {
     if (occupied) return;
     const f = furn(UI.placing); f.x = cx; f.y = cy;
     journal("町長", `${subjectName(f.id)}を町長宅に置いた`);
+    discoverSeats();
     UI.placing = null; save(); render();
   } else if (UI.moving) {
     if (occupied && occupied.id !== UI.moving) { UI.moving = occupied.id; render(); return; }
@@ -16,6 +17,7 @@ function houseCellTapped(cx, cy) {
     f.x = cx; f.y = cy; f.movedDay = S.day;
     S.choices.push(`${S.day}日目：${subjectName(f.id)}の場所を変えた`);
     journal("町長", `${subjectName(f.id)}の場所を変えた`);
+    discoverSeats();
     UI.moving = null; save(); render();
   }
 }
@@ -114,7 +116,9 @@ function showVisit(v) {
   const firstTime = !v.shown;   // 再開したときは、登場の歩きを省いて会話だけ見せる
   if (!v.shown) {   // 報酬・日誌・気になる話は、最初に表示したときに一度だけ
     v.shown = true;
-    S.res.coin += 5;
+    const marketTip = S.economy.project === 'market' && !S.visits.some(other => other !== v && other.day === S.day && other.shown);
+    S.res.coin += 5 + (marketTip ? 2 : 0);
+    if (marketTip) journal('朝市', '朝一番の売上 ＋2コイン');
     journal(`${d.mark}の${d.name}`, v.line);
     if (v.concern && !S.concern) { S.concern = { listenerId: v.listenerId, about: '森の大きな足あとは、誰のものか', sinceDay: S.day }; v.madeConcern = true; }
     save();
@@ -174,25 +178,28 @@ function renderDay() {
       r.task = t;
     }
   }
+  const planned = panel.querySelector('#project-plan input:checked')?.value;
   const tasks = availableTasks();
   const cards = S.residents.map(r => {
     const d = resDef(r.id);
     const btns = tasks.map(t => {
       const dis = (day1 && r.task !== t) || (t !== 'rest' && r.fatigue >= 5) || (t === 'check' && S.residents.some(o => o.id !== r.id && o.task === 'check'));
-      return `<button type="button" data-r="${r.id}" data-t="${t}" class="${r.task === t ? 'sel' : ''}" ${dis ? 'disabled' : ''}>${TASKS[t].label}</button>`;
+      return `<button type="button" data-r="${r.id}" data-t="${t}" class="${r.task === t ? 'sel' : ''}" ${dis ? 'disabled' : ''}>${t === 'chair' ? '椅子を作る' : TASKS[t].label}</button>`;
     }).join('');
-    return `<div class="card"><h3>${face(d.id)} ${d.name}（${d.role}）<span class="sub">疲労 ${r.fatigue}/5</span></h3><div class="row">${btns}</div></div>`;
+    return `<div class="card"><h3>${face(d.id)} ${d.name}（${d.role}）<span class="sub">疲労 ${r.fatigue}/5</span></h3><div class="row">${btns}</div>
+      ${Object.hasOwn(CRAFT_JOBS, r.task) ? `<div class="job-yield">${trained(r.id, r.task) ? '熟練の仕事' : '見習いの仕事'}　${jobHint(r.id, r.task)}</div>` : ''}</div>`;
   }).join('');
   const hint = S.day === 1
     ? '1日目は、みんなの仕事がもう決まっています。ソウは森で木材、ハルは椅子づくり、ミナは畑。2日目からは自分で選べます。'
     : (S.day === 2 ? '今日から、みんなの仕事を自分で選べます。' + (S.concern && !S.found.checked ? '森の「気になる話」は、確かめに行っても、ほかの仕事を優先してもかまいません。' : '')
     : S.concern && !S.found.checked ? '森に「気になる話」の印があります。確かめに行ってもいいし、ほかの仕事を優先してもかまいません。' : '前の日の仕事が自動で選ばれています。変えたい人だけ選び直してください。');
-  panel.innerHTML = `<h2>${seasonDay()}の昼：仕事を決める</h2><div class="hint">${hint}</div>${cards}
-    <p class="sub">木材の消費：椅子1脚＝木材3（冬なら暖房3晩分）</p>
+  panel.innerHTML = `<h2>${seasonDay()}の昼：仕事を決める</h2><div class="hint">${hint}</div>${S.day === 2 ? projectChoices(planned) : ''}${cards}
+    <p class="sub">同じ住人にもう一度任せると、収穫量や材料の使い方が上達します。</p>
     <button class="primary" id="go">昼を進める</button>`;
   panel.querySelectorAll('button[data-t]').forEach(b => b.onclick = () => {
     resState(b.dataset.r).task = b.dataset.t; save(); renderDay();
   });
+  bindProjectChoices();
   document.getElementById('go').onclick = resolveDay;
 }
 // 椅子づくりの台詞（作った人の口調で）
@@ -202,17 +209,21 @@ const CHAIR_LINES = {
   soh:  { first: '節がある。…味だな', next: '星の印、まねてみた', fail: '…木が足りない' },
 };
 function resolveDay() {
+  if (S.phase !== 'day') return;
   const log = [];
   const order = ['wood', 'check', 'field', 'chair', 'rest'];
   const sorted = [...S.residents].sort((a, b) => order.indexOf(a.task) - order.indexOf(b.task));
   for (const r of sorted) {
     const d = resDef(r.id);
+    const production = Object.hasOwn(CRAFT_JOBS, r.task);
+    const amount = production ? workYield(r.id, r.task) : 0;
+    const completed = production && (r.task !== 'chair' || S.res.wood >= amount);
     S.lastTasks[r.id] = r.task;
-    S.choices.push(`${S.day}日目の昼：${d.name}＝${TASKS[r.task].label}`);
+    S.choices.push(`${S.day}日目の昼：${d.name}＝${r.task === 'chair' ? '椅子を作る（木材' + amount + '）' : TASKS[r.task].label}`);
     const [sx, sy] = SPOTS[r.task] || SPOTS['idle_' + r.id];
     moveTo(r.id, sx, sy);
     if (r.task === 'wood') {
-      S.res.wood += 2; r.fatigue += 1; log.push(`${d.name}：森で木材を2つ集めた`);
+      S.res.wood += amount; r.fatigue += 1; log.push(`${d.name}：森で木材を${amount}つ集めた`);
       if (!S.found.footprints) {
         S.found.footprints = true;
         log.push(`${d.name}：森の入り口で、大きな足あとを見つけた`);
@@ -225,20 +236,25 @@ function resolveDay() {
       say(r.id, 'シカだ。脚、けがしてる'); journal(d.name, 'シカだ。脚、けがしてる');
       S.concern = null;
     } else if (r.task === 'field') {
-      S.res.food += 3; r.fatigue += 1; log.push(`${d.name}：畑の世話をして、食料が3増えた`);
+      S.res.food += amount; r.fatigue += 1; log.push(`${d.name}：畑の収穫で食料＋${amount}`);
+      if (S.economy.project === 'market') { S.res.coin += 3; log.push('朝市の野菜売り　売上＋3コイン'); }
       say(r.id, 'よく育ってる！');
     } else if (r.task === 'chair') {
-      if (S.res.wood >= 3) {
-        S.res.wood -= 3; r.fatigue += 1;
+      if (completed) {
+        S.res.wood -= amount; r.fatigue += 1;
         const first = !S.furniture.length;
         const f = { id: 'chair' + (S.nextFurnitureId++), kind: 'chair', mark: first ? '背もたれの節' : 'ハルの星の印', x: -1, y: -1, madeDay: S.day, movedDay: 0 };
         S.furniture.push(f);
-        log.push(`${d.name}：椅子を作った（${f.mark}）`);
+        log.push(`${d.name}：椅子を作った（${f.mark}・材料は木材${amount}）`);
         const cl = CHAIR_LINES[r.id]; say(r.id, first ? cl.first : cl.next);
         icon(r.id, '！', 2500);
       } else { log.push(`${d.name}：木材が足りず、椅子を作れなかった`); say(r.id, CHAIR_LINES[r.id].fail); }
     } else {
       r.fatigue = Math.max(0, r.fatigue - 3); log.push(`${d.name}：ゆっくり休んだ`); icon(r.id, '♪');
+    }
+    if (completed) {
+      const previous = S.economy.skills[r.id][r.task]++;
+      log.push(previous === 0 ? `${d.name}が${CRAFT_JOBS[r.task]}を習得！` : `${d.name}の${CRAFT_JOBS[r.task]}：熟練の成果`);
     }
   }
   S.dayLog = log;
@@ -254,10 +270,11 @@ function cellPicker() {
   for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) {
     const f = S.furniture.find(f => f.x === x && f.y === y);
     const dis = UI.placing ? !!f : (f && f.id === UI.moving);
-    const name = f ? subjectName(f.id) : '空き';
-    cells.push(`<button type="button" class="cell${f ? ' has' : ''}" data-cell="${x},${y}" ${dis ? 'disabled' : ''} aria-label="床のマス 奥から右へ${x + 1}、奥から左へ${y + 1}：${esc(name)}"><span>${f ? '椅' : ''}</span></button>`);
+    const spot = y === 0 && x >= 2 ? '窓辺' : [1, 2].includes(x) && [1, 2].includes(y) ? '敷物' : '';
+    const name = f ? subjectName(f.id) : (spot || '空き');
+    cells.push(`<button type="button" class="cell${f ? ' has' : ''}${spot ? ' marked' : ''}" data-cell="${x},${y}" ${dis ? 'disabled' : ''} aria-label="床のマス 奥から右へ${x + 1}、奥から左へ${y + 1}：${esc(name)}"><span>${f ? '椅子' : spot}</span></button>`);
   }
-  return `<div class="picker"><div class="sub">マスを選ぶ（上の床と同じ並びです）</div><div class="cells">${cells.join('')}</div></div>`;
+  return `<div class="picker"><div class="sub">座席の場所を選ぶ（上の列が窓側）</div><div class="cells">${cells.join('')}</div></div>`;
 }
 function bindCellPicker() {
   panel.querySelectorAll('[data-cell]').forEach(b => b.onclick = () => { const [x, y] = b.dataset.cell.split(',').map(Number); houseCellTapped(x, y); });

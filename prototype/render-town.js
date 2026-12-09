@@ -254,6 +254,24 @@ function stepCritters() {
     } else { c.x += dx / d * 0.012; c.y += dy / d * 0.012; c.flip = (dx - dy) < 0; }
   }
 }
+// 空き地の屋台と作業台。天幕・野菜籠／万力・材木を別々に描く。
+function drawTownProject(kind) {
+  const x = TOWN_PROJECT_TILE.x + 0.03, y = TOWN_PROJECT_TILE.y + 0.08;
+  isoBox(x, y, 0.94, 0.55, 0, 6, '#dda95f', '#93613a', '#734728', OUTLINE);
+  if (kind === 'market') {
+    for (const dx of [0.06, 0.86]) isoBox(x + dx, y + 0.03, 0.06, 0.07, 6, 12, '#c99858', '#885233', '#77482b');
+    for (let i = 0; i < 5; i++) {
+      const color = i % 2 ? '#fff2bf' : '#c75038';
+      isoBox(x - 0.07 + i * 0.22, y - 0.05, 0.22, 0.74, 17, 2, color, color, '#8b4935', OUTLINE);
+    }
+    for (let i = 0; i < 5; i++) { const [cx, cy] = P(x + 0.13 + i * 0.15, y + 0.4, 7); circle(cx, cy, 2, i % 2 ? '#7a9c3a' : '#de7942'); }
+  } else {
+    isoBox(x - 0.06, y - 0.06, 1.08, 0.67, 6, 2, '#efbf78', '#ad7846', '#926339', OUTLINE);
+    isoBox(x + 0.09, y + 0.23, 0.24, 0.26, 8, 4, '#9bb3b3', '#526d72', '#354c58', OUTLINE);
+    for (let i = 0; i < 3; i++) isoBox(x + 0.46, y + 0.08 + i * 0.12, 0.46, 0.09, 8, 2, '#eac692', '#b07844', '#784725');
+  }
+}
+
 function drawCritter(c) {
   if (c.k === 'hen') {
     const [bx, by] = P(c.x, c.y), f = c.flip ? -1 : 1, pk = c.peck > 7 ? 2 : 0;

@@ -4,6 +4,10 @@
 /* ---------- 日誌・リセット ---------- */
 function openModal(html) { document.getElementById('modal-body').innerHTML = html; document.getElementById('modal').hidden = false; }
 document.getElementById('modal-close').onclick = () => { document.getElementById('modal').hidden = true; };
+document.getElementById('btn-town').onclick = () => {
+  const project = S.economy.project;
+  openModal(`<h2>町づくり手帳</h2>${townReport()}<p>${project ? TOWN_PROJECTS[project].detail : '配信を終えると、題材のある枠は4点、おしゃべりの枠は1点。評判8点で2日目の昼に施設を選べます。'}</p>`);
+};
 document.getElementById('btn-journal').onclick = () => {
   const rows = S.journal.map(j => `<div><span class="sub">${j.day}日目${j.phase}</span> <span class="who">${esc(j.speaker)}</span>：${esc(j.text)}</div>`).join('') || '<div>まだ何もありません。</div>';
   openModal(`<h2>町の日誌</h2><div class="log">${rows}</div>`);
@@ -14,6 +18,7 @@ document.getElementById('btn-res').onclick = () => {
     const bar = Array.from({ length: 5 }, (_, i) => `<i class="${i < r.fatigue ? 'on' : ''}"></i>`).join('');
     return `<div class="rescard">${face(d.id, 'big')}<div><b>${d.name}</b> <span class="sub">${d.role}</span>
       <div class="sub">いつもの仕事：${TASKS[S.lastTasks[d.id]] ? TASKS[S.lastTasks[d.id]].label : '—'}</div>
+      <div class="sub">習得した仕事　${Object.entries(CRAFT_JOBS).filter(([job]) => trained(r.id, job)).map(([, name]) => name).join('・') || 'これから'}</div>
       <div class="fat"><span class="sub">疲労</span>${bar}</div></div></div>`;
   }).join('');
   openModal(`<h2>住人</h2>${rows}`);

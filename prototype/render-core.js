@@ -100,6 +100,7 @@ for (const b of BUILDINGS) for (let y = b.y; y < b.y + b.h; y++) for (let x = b.
 for (const p of PROPS) BLOCKED.add(Math.floor(p.x) + ',' + Math.floor(p.y));
 BLOCKED.add(Math.floor(TOWER.x) + ',' + Math.floor(TOWER.y));
 function walkable(x, y) {
+  if (S.economy.project && x === TOWN_PROJECT_TILE.x && y === TOWN_PROJECT_TILE.y) return false;
   if (x < 0 || y < 0 || x >= N || y >= N || BLOCKED.has(x + ',' + y)) return false;
   const k = tileKind(x, y);
   return k === 'grass' || k === 'path';
