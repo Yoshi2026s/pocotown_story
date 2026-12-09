@@ -265,6 +265,7 @@ function renderResult() {
   const watchers = Object.values(S.broadcast.watching).filter(i => i >= 0).length;
   panel.innerHTML = `<h2>${seasonDay()}の締め</h2>
     <div class="card log"><div>今夜の配信は、名前の分かるリスナー${watchers}人を含む、たくさんの人が見てくれました。</div></div>
+    <div class="built-note">今夜の評判 ＋${finishedEpisodes(S).filter(e => e.day === S.day).reduce((sum, e) => sum + episodePoints(e), 0)}点　／　累計 ${townReputation(S)}点${S.day === 1 && townReputation(S) >= PROJECT_REPUTATION ? '<br>明日の昼、町の空き地に施設を建てられます。' : ''}</div>
     <div class="card log"><div>食事：食料 −${S.residents.length}</div></div>
     <button class="primary" id="go">${S.day >= LAST_DAY ? '最後の朝へ' : '翌朝へ'}</button>`;
   document.getElementById('go').onclick = () => {
@@ -285,6 +286,7 @@ function renderEnd() {
     <button class="primary" id="copy">回答と選んだことをコピー</button>
     <p class="sub" id="copied"></p>
     <textarea id="copytext" readonly hidden></textarea>
+    ${townReport()}
     <div class="card log"><h3>選んだことの記録</h3>${S.choices.map(c => `<div>${esc(c)}</div>`).join('')}</div>`;
   document.getElementById('q2').oninput = e => { S.answers.q2 = e.target.value; save(); };
   document.getElementById('copy').onclick = async () => {

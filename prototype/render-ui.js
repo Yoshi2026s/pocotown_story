@@ -121,6 +121,7 @@ function drawTown() {
   }
   for (const b of BUILDINGS) objs.push({ k: b.field ? b.x + b.y + 0.5 : b.x + b.w / 2 + b.y + b.h / 2, d: () => drawBuilding(b) });
   for (const f of FENCES) objs.push({ k: (f[0] + f[2]) / 2 + (f[1] + f[3]) / 2 - 0.1, d: () => drawFenceSeg(...f) });
+  if (S.economy.project) objs.push({ k: TOWN_PROJECT_TILE.x + TOWN_PROJECT_TILE.y + 0.9, d: () => drawTownProject(S.economy.project) });
   for (const p of PROPS) objs.push({ k: p.x + p.y, d: () => drawProp(p) });
   for (const c of CRITTERS) objs.push({ k: c.k === 'fly' ? 99 : c.x + c.y, d: () => drawCritter(c) });
   objs.push({ k: TOWER.x + TOWER.y, d: drawTower });

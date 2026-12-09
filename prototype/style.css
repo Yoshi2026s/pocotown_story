@@ -212,6 +212,23 @@ button.sel::before { content: '✓ '; color: #b5730e; font-weight: 900; }
 .slotinfo { display: flex; gap: 10px; align-items: center; background: #fff; border: 2px solid var(--line); border-radius: 12px; padding: 8px 10px; }
 textarea { width: 100%; min-height: 72px; font: inherit; font-size: 16px; padding: 8px; border-radius: 10px; border: 2px solid #b9a690; background: #fffdf8; }
 
+/* 町づくり手帳と施設の設計図 */
+.town-report, #project-plan { min-width: 0; border: 2px solid #456744; background: #f6f7df; border-radius: 10px; padding: 12px; margin: 12px 0; color: #273f2e; }
+.town-report h3 { display: flex; justify-content: space-between; align-items: baseline; margin: 0 0 6px; font-size: 15px; }
+.town-report h3 strong { font-size: 18px; }
+.town-report progress { display: block; width: 100%; height: 12px; accent-color: #567c3a; }
+.town-report p { margin: 4px 0 14px; font-size: 13px; }
+.seat-book { display: flex; flex-wrap: wrap; gap: 5px; list-style: none; padding: 0; margin: 0; }
+.seat-book li { border: 1px dashed #928f78; border-radius: 4px; padding: 3px 7px; font-size: 12px; }
+.seat-book .known { background: #ffe8a4; border: 1px solid #9e7d44; color: #4e3718; }
+#project-plan legend { padding: 0 5px; font-weight: 800; }
+#project-plan p { margin: 0 0 8px; font-size: 13px; }
+#project-plan label { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 8px; background: #fffdf4; border: 1px solid #8b9576; border-radius: 6px; margin: 6px 0; cursor: pointer; }
+#project-plan label:has(:checked) { outline: 2px solid #457447; }
+#project-plan small { display: block; line-height: 1.5; }
+#build-project { width: 100%; min-height: 48px; margin: 4px 0; }
+.job-yield, .built-note { border-left: 4px solid #587a43; background: #eef3dd; color: #354d29; padding: 7px 9px; margin: 7px 0; font-size: 13px; line-height: 1.6; }
+
 /* ---- 住人 ---- */
 .rescard { display: flex; gap: 10px; align-items: center; background: #fff; border: 2px solid var(--line); border-radius: 12px; padding: 8px 10px; margin: 8px 0; box-shadow: 0 3px 0 #e3cda6; }
 .fat { display: flex; align-items: center; gap: 3px; margin-top: 3px; }
@@ -243,10 +260,11 @@ textarea { width: 100%; min-height: 72px; font: inherit; font-size: 16px; paddin
 
 /* ---- 床のマス選び（キーボード用） ---- */
 .picker { display: flex; flex-direction: column; align-items: center; margin: 4px 0 6px; }
-.cells { display: grid; grid-template-columns: repeat(4, 30px); gap: 4px; transform: rotate(45deg) scaleY(.85); margin: 26px 0 22px; }
-.cells .cell { width: 30px; height: 30px; min-height: 0; padding: 0; border-radius: 4px; background: #d6ab78; box-shadow: 0 2px 0 var(--line); }
+.cells { display: grid; grid-template-columns: repeat(4, 48px); gap: 4px; margin: 8px auto 12px; }
+.cells .cell { width: 48px; height: 48px; min-height: 48px; padding: 0; border-radius: 4px; background: #d6ab78; box-shadow: 0 2px 0 var(--line); }
 .cells .cell.has { background: #9a6538; color: #fff; }
-.cells .cell span { display: inline-block; transform: scaleY(1.18) rotate(-45deg); font-size: 12px; font-weight: bold; }
+.cells .cell.marked:not(.has) { background: #ffdf9c; }
+.cells .cell span { display: inline-block; font-size: 12px; font-weight: bold; }
 .cells .cell:focus-visible { outline: 3px solid #ffd84a; outline-offset: 1px; }
 .cells .cell:disabled { opacity: .5; }
 

@@ -30,6 +30,7 @@ const TASKS = {
 function newState() {
   return {
     v: SAVE_VERSION,
+    economy: freshEconomy(),
     rev: 0,                // 保存のたびに増える。古いタブからの上書きを止める
     day: 1,
     phase: 'morning',      // morning → day → place → night → broadcast → result → (翌朝) … → end
@@ -54,17 +55,37 @@ function newState() {
 }
 // 保存データがあるのに読めないときは、元のデータを消さないよう、
 // 「最初からやり直す」を押すまで保存を止める（初回起動とは区別する）
-const SAVE_VERSION = 1;   // 保存データの形の版（形を変えるときは docs/decisions.md の D8 に従う）
+const SAVE_VERSION = 2;   // 保存データの形の版（形を変えるときは docs/decisions.md の D8 に従う）
 let loadBroken = false;
 let S = load() || newState();
 
+// 旧版で確実に終えた初日の固定仕事を引き継ぐ。既に置いてある席にはお祝いを再配布しない。
+function migrateV1(s) {
+  const economy = freshEconomy();
+  if (s.day > 1 || !['morning', 'day'].includes(s.phase)) {
+    economy.skills.soh.wood = 1;
+    economy.skills.mina.field = 1;
+    economy.skills.hal.chair = Number(s.furniture.some(f => f.madeDay === 1));
+  }
+  economy.discoveries = seatDiscoveries(s.furniture);
+  return { ...s, v: SAVE_VERSION, rev: (s.rev || 0) + 1, economy };
+}
 function load() {
   let raw = null;
   try { raw = localStorage.getItem(SAVE_KEY); } catch (e) { return null; }
   if (!raw) return null;            // 初回起動
   try {
     const s = JSON.parse(raw);
-    if (s && s.v === SAVE_VERSION && validState(s)) return s;
+    if (s && s.v === SAVE_VERSION && validState(s) && validEconomy(s.economy)) return s;
+    if (s && s.v === 1 && validState(s)) {
+      const next = migrateV1(s);
+      if (!validState(next) || !validEconomy(next.economy)) throw new Error('移行できないデータ');
+      if (localStorage.getItem(SAVE_KEY) !== raw) throw new Error('別タブで更新されました');
+      const backup = SAVE_KEY + '_backup_v1';
+      if (localStorage.getItem(backup) === null) localStorage.setItem(backup, raw);
+      localStorage.setItem(SAVE_KEY, JSON.stringify(next));
+      return next;
+    }
   } catch (e) { /* 下で読めなかった扱いにする */ }
   loadBroken = true;
   return null;
@@ -119,16 +140,18 @@ function markStale() {
 window.addEventListener('storage', e => { if (e.key === SAVE_KEY && storedRev() > (S.rev || 0)) markStale(); });
 function save() {
   const warn = document.getElementById('savewarn');
-  if (loadBroken) { showLoadBroken(); return; }
-  if (staleTab || storedRev() > (S.rev || 0)) { markStale(); return; }
+  if (loadBroken) { showLoadBroken(); return false; }
+  if (staleTab || storedRev() > (S.rev || 0)) { markStale(); return false; }
   try {
     const next = (S.rev || 0) + 1;   // 書き込みに成功してから S.rev に反映する
     localStorage.setItem(SAVE_KEY, JSON.stringify(Object.assign({}, S, { rev: next })));
     S.rev = next;
     warn.hidden = true;
+    return true;
   } catch (e) {
     warn.textContent = '保存できませんでした。ブラウザの設定で保存が止められている可能性があります。';
     warn.hidden = false;
+    return false;
   }
 }
 

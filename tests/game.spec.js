@@ -133,7 +133,7 @@ test('知らない新しい版の保存データは、読み込まず上書き�
   await page.goto('/index.html');
   await go(page).click();
   const future = await page.evaluate(k => {
-    const s = JSON.parse(localStorage.getItem(k)); s.v = 2; s.rev = 99; s.future = true;
+    const s = JSON.parse(localStorage.getItem(k)); s.v = 3; s.rev = 99; s.future = true;
     const raw = JSON.stringify(s); localStorage.setItem(k, raw); return raw;
   }, SAVE_KEY);
   await go(page).click();                                   // 開いたままの古いタブで操作しても
@@ -152,6 +152,96 @@ test('2日目の昼の案内は、確かめたい仕組みを明かさない', a
   await expect(page.locator('#panel h2')).toContainText('昼：仕事を決める');
   const hint = await page.locator('#panel .hint').first().textContent();
   for (const word of ['覚えて', '見た配信', '別の枠']) expect(hint).not.toContain(word);
+});
+
+test('配置の発見は場所を戻しても増殖せず、手帳と保存から再開できる', async ({ page }) => {
+  await page.goto('/index.html');
+  await go(page).click();
+  await go(page).click();
+  await page.locator('#put').click();
+  const at = pos => page.locator('[data-cell="' + pos + '"]');
+  await at('2,0').click();
+  const first = await readSave(page);
+  expect(first.economy.discoveries).toEqual(['window']);
+  expect(first.economy.skills.hal.chair).toBe(1);
+  for (const pos of ['1,1', '2,0']) {
+    await page.locator('#mv').click();
+    await at(pos).click();
+  }
+  await page.reload();
+  const after = await readSave(page);
+  expect(after.res.coin - first.res.coin).toBe(3);
+  await page.locator('#btn-town').click();
+  await expect(page.locator('.seat-book .known')).toHaveCount(2);
+});
+
+for (const project of ['market', 'workshop']) {
+  test('2日目の建設と仕事の効果・翌朝の営業：' + project, async ({ page }) => {
+    await playDay1(page);
+    const start = await readSave(page);
+    const guests = start.visits.filter(v => v.day === 2).length;
+    for (let i = 0; i < guests; i++) await page.locator('#next').click();
+    await go(page).click();
+    const before = await readSave(page);
+    await page.locator('input[value="' + project + '"]').check();
+    await page.locator('#build-project').click();
+    await page.reload();
+    expect((await readSave(page)).res.coin).toBe(before.res.coin - 4);
+    await expect(page.locator('#project-plan')).toHaveCount(0);
+    await go(page).click();
+    const worked = await readSave(page);
+    expect(worked.economy.project).toBe(project);
+    expect(worked.economy.skills.mina.field).toBe(2);
+    expect(worked.res.food - before.res.food).toBe(4);
+    expect(worked.res.wood - before.res.wood).toBe(project === 'workshop' ? 3 : 1);
+    expect(worked.res.coin - before.res.coin).toBe(project === 'market' ? -1 : -4);
+    await page.locator('#put').click();
+    await page.locator('[data-cell="1,0"]').click();
+    expect((await readSave(page)).economy.discoveries).toContain('pair');
+    await go(page).click();
+    await go(page).click();
+    await go(page).click();
+    await go(page).click();
+    const night = await readSave(page);
+    expect(night.phase).toBe('result');
+    await go(page).click();
+    const firstGuest = await readSave(page);
+    expect(firstGuest.res.coin - night.res.coin).toBe(project === 'market' ? 7 : 5);
+    await page.reload();
+    expect((await readSave(page)).res.coin).toBe(firstGuest.res.coin);
+    await page.locator('#next').click();
+    expect((await readSave(page)).res.coin - firstGuest.res.coin).toBe(5);
+    await page.locator('#next').click();
+    await expect(page.locator('#q2')).toBeVisible();
+  });
+}
+
+test('旧版の配信途中から復元し、一度だけ原本を退避する', async ({ page }) => {
+  await page.goto('/index.html');
+  await go(page).click();
+  await go(page).click();
+  await page.locator('#put').click();
+  await page.locator('[data-cell="2,0"]').click();
+  await go(page).click();
+  await go(page).click();
+  const old = await readSave(page);
+  old.v = 1;
+  delete old.economy;
+  old.answers.q1 = '引き継ぐ回答';
+  const raw = JSON.stringify(old);
+  await page.evaluate(([key, value]) => localStorage.setItem(key, value), [SAVE_KEY, raw]);
+  await page.reload();
+  await expect(page.locator('#phonewrap')).toBeVisible();
+  const upgraded = await readSave(page);
+  expect(upgraded.v).toBe(2);
+  expect(upgraded.answers).toEqual(old.answers);
+  expect(upgraded.res).toEqual(old.res);
+  expect(upgraded.broadcast).toEqual(old.broadcast);
+  expect(upgraded.economy.skills.soh.wood).toBe(1);
+  expect(upgraded.economy.discoveries).toEqual(['window']);
+  await page.reload();
+  expect((await readSave(page)).rev).toBe(upgraded.rev);
+  expect(await page.evaluate(k => localStorage.getItem(k + '_backup_v1'), SAVE_KEY)).toBe(raw);
 });
 
 test('スマホを横にすると、縦向きの案内が出る', async ({ page }) => {

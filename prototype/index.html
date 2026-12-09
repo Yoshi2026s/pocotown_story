@@ -39,6 +39,7 @@
   <div id="savewarn" hidden>保存できませんでした。ブラウザの設定で保存が止められている可能性があります。</div>
   <section id="sheet"><main id="panel"></main></section>
   <nav id="bottombar">
+    <button id="btn-town" type="button"><span class="ic" aria-hidden="true">🌱</span>町づくり</button>
     <button id="btn-journal" type="button"><span class="ic">📖</span>日誌</button>
     <button id="btn-res" type="button"><span class="ic">👥</span>住人</button>
     <button id="btn-menu" type="button"><span class="ic">☰</span>メニュー</button>
@@ -61,6 +62,8 @@
 <script src="render-town.js"></script>
 <script src="render-rooms.js"></script>
 <script src="render-ui.js"></script>
+<!-- 旧セーブの移行でも町づくりの初期値を使うため、状態の読み込みより先に定義する。 -->
+<script src="game-economy.js"></script>
 <script src="game-state.js"></script>
 <script src="game-day.js"></script>
 <script src="game-night.js"></script>

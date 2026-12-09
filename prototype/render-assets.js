@@ -107,7 +107,9 @@ const ICONS = {
 ICONS.book = pixIcon(['.oooooo.', 'orrrrrro', 'orwwwwro', 'orwbbwro', 'orwwwwro', 'orwbbwro', 'orrrrrro', '.oooooo.'], { o: '#4a2416', r: '#c8503c', w: '#fff3d6', b: '#b08a6a' }, 3);
 ICONS.people = pixIcon(['..oooo..', '.ohhhho.', '.oSSSSo.', '..oSSo..', '.oBBBBo.', 'oBBBBBBo', 'oBBBBBBo', 'oooooooo'], { o: '#3a2418', h: '#6a4430', S: '#f8d9bd', B: '#4f8fd0' }, 3);
 ICONS.gear = pixIcon(['...oo...', '.ooggoo.', '.oggggo.', 'oggooggo', 'oggooggo', '.oggggo.', '.ooggoo.', '...oo...'], { o: '#3c3c48', g: '#b9bfcc' }, 3);
-for (const [id, k] of [['btn-journal', 'book'], ['btn-res', 'people'], ['btn-menu', 'gear']]) {
+ICONS.town = pixIcon(['...oo...', '..oggo..', '.ogGGgo.', 'oggGGggo', '..owwo..', '..owOo..', '..owOo..', '.oooooo.'], { o: '#354633', g: '#59844c', G: '#91bd60', w: '#ffe5ad', O: '#915a35' }, 3);
+const TOWN_PROJECT_TILE = { x: 4, y: 9 };
+for (const [id, k] of [['btn-town', 'town'], ['btn-journal', 'book'], ['btn-res', 'people'], ['btn-menu', 'gear']]) {
   const ic = document.querySelector('#' + id + ' .ic'); if (ic) ic.innerHTML = `<img class="bico" src="${ICONS[k]}" alt="">`;
 }
 function icon64(k) { return `<img class="pico" src="${ICONS[k]}" alt="">`; }
