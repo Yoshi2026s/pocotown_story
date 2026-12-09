@@ -26,7 +26,7 @@ body:
     attributes:
       label: 触るファイル
       description: もう片方のエージェントと重ならないか確かめる
-      placeholder: "prototype/game.js（保存まわり）, tests/game.spec.js"
+      placeholder: "prototype/game-state.js（保存まわり）, tests/game.spec.js"
     validations: { required: true }
   - type: input
     id: branch
