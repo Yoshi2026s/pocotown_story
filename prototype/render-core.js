@@ -30,11 +30,14 @@ function centerCam(tx, ty) {
 }
 // その場所が真ん中に来るよう、ゆっくり動かす
 function panTo(tx, ty) { cam.target = [Math.round(LW / 2 - (tx - ty) * TW / 2), Math.round(LH * 0.5 - (tx + ty) * TH / 2)]; }
+function worldPoint(lx,ly) {
+  const u = (lx - cam.ox) / (TW / 2), v = (ly - cam.oy) / (TH / 2);
+  return [(u + v) / 2, (v - u) / 2];
+}
 function clampCam() {
-  const minX = LW - (N * TW / 2 + 24), maxX = N * TW / 2 + 24;
-  cam.ox = Math.min(Math.max(cam.ox, Math.min(minX, LW / 2)), Math.max(maxX, LW / 2));
-  const minY = LH - (N * TH + 40), maxY = 80;
-  cam.oy = Math.min(Math.max(cam.oy, Math.min(minY, 0)), Math.max(maxY, 0));
+  const [x,y] = worldPoint(LW / 2,LH / 2);
+  const bound = v => Math.max(MAP_MIN + 0.5,Math.min(MAP_MAX + 0.5,v));
+  if (bound(x) !== x || bound(y) !== y) centerCam(bound(x),bound(y));
 }
 window.addEventListener('resize', resizeCanvas);
 if (window.ResizeObserver) new ResizeObserver(resizeCanvas).observe(viewportEl);

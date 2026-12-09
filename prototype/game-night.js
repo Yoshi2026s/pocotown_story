@@ -233,6 +233,8 @@ function renderBroadcast() {
   };
 }
 function endNight() {
+  if (S.phase !== 'broadcast') return;
+  if (Object.keys(S.frontier.plots).length) settleCargo(S);
   // 記憶の記録と、翌朝の来訪予定の確定
   const nextDay = S.day + 1;
   for (const lis of S.listeners) {
@@ -279,8 +281,9 @@ function renderResult() {
 function renderEnd() {
   UI.view = 'town';
   UI.night = false;
-  panel.innerHTML = `<h2>試作はここまで</h2>
-    <p>遊んでくれてありがとうございます。最後にもう1つだけ教えてください。</p>
+  panel.innerHTML = `<h2>谷の暮らしはつづく</h2>
+    <p>ここからは谷の開拓を自由に続けられます。定期便を迎えて産品を届けましょう。</p>
+    <button type="button" id="continue-valley">谷の開拓を続ける</button>
     <div class="card"><h3>2日目の昼、何を選んだ？ どうして？</h3>
       <textarea id="q2" placeholder="自由に書いてください">${esc(S.answers.q2)}</textarea></div>
     <button class="primary" id="copy">回答と選んだことをコピー</button>
@@ -288,6 +291,7 @@ function renderEnd() {
     <textarea id="copytext" readonly hidden></textarea>
     ${townReport()}
     <div class="card log"><h3>選んだことの記録</h3>${S.choices.map(c => `<div>${esc(c)}</div>`).join('')}</div>`;
+  document.getElementById('continue-valley').onclick = () => openValley();
   document.getElementById('q2').oninput = e => { S.answers.q2 = e.target.value; save(); };
   document.getElementById('copy').onclick = async () => {
     const text = [

@@ -31,6 +31,7 @@ function newState() {
   return {
     v: SAVE_VERSION,
     economy: freshEconomy(),
+    frontier: freshFrontier(),
     rev: 0,                // 保存のたびに増える。古いタブからの上書きを止める
     day: 1,
     phase: 'morning',      // morning → day → place → night → broadcast → result → (翌朝) … → end
@@ -55,7 +56,7 @@ function newState() {
 }
 // 保存データがあるのに読めないときは、元のデータを消さないよう、
 // 「最初からやり直す」を押すまで保存を止める（初回起動とは区別する）
-const SAVE_VERSION = 2;   // 保存データの形の版（形を変えるときは docs/decisions.md の D8 に従う）
+const SAVE_VERSION = 3;   // 保存データの形の版（形を変えるときは docs/decisions.md の D8 に従う）
 let loadBroken = false;
 let S = load() || newState();
 
@@ -68,7 +69,7 @@ function migrateV1(s) {
     economy.skills.hal.chair = Number(s.furniture.some(f => f.madeDay === 1));
   }
   economy.discoveries = seatDiscoveries(s.furniture);
-  return { ...s, v: SAVE_VERSION, rev: (s.rev || 0) + 1, economy };
+  return { ...s, v: 2, economy };
 }
 function load() {
   let raw = null;
@@ -76,12 +77,14 @@ function load() {
   if (!raw) return null;            // 初回起動
   try {
     const s = JSON.parse(raw);
-    if (s && s.v === SAVE_VERSION && validState(s) && validEconomy(s.economy)) return s;
-    if (s && s.v === 1 && validState(s)) {
-      const next = migrateV1(s);
-      if (!validState(next) || !validEconomy(next.economy)) throw new Error('移行できないデータ');
+    if (s && s.v === SAVE_VERSION && validState(s) && validEconomy(s.economy) && validFrontier(s.frontier)) return s;
+    if (s && (s.v === 1 || s.v === 2) && validState(s)) {
+      const v2 = s.v === 1 ? migrateV1(s) : s;
+      if (!validEconomy(v2.economy)) throw new Error('移行できない町のデータ');
+      const next = { ...v2, v: SAVE_VERSION, rev: (v2.rev || 0) + 1, frontier: freshFrontier() };
+      if (!validState(next) || !validEconomy(next.economy) || !validFrontier(next.frontier)) throw new Error('移行後の状態が不正です');
       if (localStorage.getItem(SAVE_KEY) !== raw) throw new Error('別タブで更新されました');
-      const backup = SAVE_KEY + '_backup_v1';
+      const backup = SAVE_KEY + '_backup_v' + s.v;
       if (localStorage.getItem(backup) === null) localStorage.setItem(backup, raw);
       localStorage.setItem(SAVE_KEY, JSON.stringify(next));
       return next;

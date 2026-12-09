@@ -6,14 +6,20 @@ const GRASS = ['#8fd067', '#89c862'], GRASS_HI = '#a9e07f', DARK_GRASS = ['#5f9e
 function drawTile(x, y) {
   const k = tileKind(x, y);
   const a = P(x, y), b = P(x + 1, y), c = P(x + 1, y + 1), d = P(x, y + 1);
-  const odd = (x + y) % 2;
+  const odd = (x + y) & 1;
   const [cx, cy] = P(x + 0.5, y + 0.5);
+  if (k === 'heath' || k === 'meadow') {
+    const meadow = k === 'meadow';
+    poly([a,b,c,d],meadow ? (odd ? '#b6c875' : '#adbf6e') : (odd ? '#b1b2a0' : '#a8ad9a'));
+    if (hash(x,y) < 0.38) { px(cx-3,cy-1,2,2,meadow ? '#f7d87b' : '#858e86'); px(cx+2,cy,2,1,meadow ? '#fff1c0' : '#d9d6c0'); }
+    return;
+  }
   if (k === 'water') {
     poly([a, b, c, d], odd ? '#4aa3d8' : '#459bd0');
     const t = (UI.tick / 20 + x * 1.7 + y) % 6;
     if (t < 3) px(cx - 6 + t * 2, cy - 1, 4, 1, '#bfe6fa');
-    if (!isWater(x, y - 1) && y > 0) line(a, b, '#e9d9a3');
-    if (!isWater(x + 1, y) && x < N - 1) line(b, c, '#e9d9a3');
+    if (tileKind(x, y - 1) !== 'water') line(a, b, '#e9d9a3');
+    if (tileKind(x + 1, y) !== 'water') line(b, c, '#e9d9a3');
     if (x === 0 && y === 10) { px(cx + 2, cy - 2, 5, 2, '#5aa363'); px(cx + 3, cy - 3, 3, 1, '#7cc85a'); } // 蓮の葉
     return;
   }

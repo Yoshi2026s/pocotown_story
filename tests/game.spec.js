@@ -133,7 +133,7 @@ test('知らない新しい版の保存データは、読み込まず上書き�
   await page.goto('/index.html');
   await go(page).click();
   const future = await page.evaluate(k => {
-    const s = JSON.parse(localStorage.getItem(k)); s.v = 3; s.rev = 99; s.future = true;
+    const s = JSON.parse(localStorage.getItem(k)); s.v = 4; s.rev = 99; s.future = true;
     const raw = JSON.stringify(s); localStorage.setItem(k, raw); return raw;
   }, SAVE_KEY);
   await go(page).click();                                   // 開いたままの古いタブで操作しても
@@ -233,7 +233,7 @@ test('旧版の配信途中から復元し、一度だけ原本を退避する',
   await page.reload();
   await expect(page.locator('#phonewrap')).toBeVisible();
   const upgraded = await readSave(page);
-  expect(upgraded.v).toBe(2);
+  expect(upgraded.v).toBe(3);
   expect(upgraded.answers).toEqual(old.answers);
   expect(upgraded.res).toEqual(old.res);
   expect(upgraded.broadcast).toEqual(old.broadcast);

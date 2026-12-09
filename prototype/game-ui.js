@@ -26,7 +26,7 @@ document.getElementById('btn-res').onclick = () => {
 document.getElementById('btn-menu').onclick = () => {
   openModal(`<h2>メニュー</h2><div class="menu-list">
     <button type="button" id="m-reset">最初からやり直す</button>
-    <p class="sub">この試作は2日間で終わります。保存はこの端末のブラウザにだけ残ります。</p></div>`);
+    <p class="sub">物語の2日間を終えても、谷の開拓と交易を続けられます。保存はこの端末のブラウザにだけ残ります。</p></div>`);
   document.getElementById('m-reset').onclick = resetGame;
 };
 function resetGame() {

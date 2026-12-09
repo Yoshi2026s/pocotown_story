@@ -229,6 +229,48 @@ textarea { width: 100%; min-height: 72px; font: inherit; font-size: 16px; paddin
 #build-project { width: 100%; min-height: 48px; margin: 4px 0; }
 .job-yield, .built-note { border-left: 4px solid #587a43; background: #eef3dd; color: #354d29; padding: 7px 9px; margin: 7px 0; font-size: 13px; line-height: 1.6; }
 
+/* 広域地図は全体を見渡す紙の地図、現地は従来の斜め見下ろし。 */
+#map-tools { position: absolute; left: 7px; bottom: 23px; z-index: 4; display: flex; gap: 5px; }
+#map-tools[hidden], #map-home[hidden] { display: none; }
+#map-tools button { min-height: 48px; padding: 4px 10px; font-size: 12px; background: #fff8db; border-color: #4c5437; }
+#atlas-toggle::before { content: '▦'; color: #467057; font-size: 17px; margin-right: 3px; }
+#valley-dialog { width: min(96vw, 480px); max-width: none; height: min(88dvh, 816px); max-height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 14px); padding: 0; color: #294536; background: #f6f0da; border: 3px solid #394a37; border-radius: 15px; overflow: hidden; box-shadow: 0 6px 0 #253925, 0 15px 55px #19291c88; }
+#valley-dialog[open] { display: flex; flex-direction: column; }
+#valley-dialog::backdrop { background: #172c2bc9; }
+.valley-head { display: flex; gap: 6px; align-items: center; justify-content: space-between; background: #315d4d; color: #fff6d1; padding: 10px 12px; border-bottom: 3px solid #d6b766; }
+.valley-head h2 { margin: 0; padding: 0; clip-path: none; border: none; background: none; text-shadow: none; box-shadow: none; font-size: 17px; color: inherit; }
+.valley-head h2::before, .valley-head h2::after { display: none; }
+.valley-head p { margin: 2px 0 0; font-size: 13px; color: #e9e8cf; }
+#valley-close { min-height: 48px; min-width: 52px; font-size: 13px; }
+.valley-tabs,.valley-kinds { display: flex; gap: 5px; }
+.valley-tabs { padding: 8px 10px 5px; }
+.valley-tabs button,.valley-kinds button { flex: 1; min-width: 0; min-height: 48px; padding: 4px; font-size: 13px; }
+#valley-dialog [aria-pressed="true"]:not([data-region]) { background: #3f6750; border-color: #284b38; color: #fffadf; box-shadow: inset 0 2px #74987c, 0 2px #263c2d; }
+#valley-body { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 6px 10px 14px; }
+#valley-message:not(:empty) { padding: 6px 10px; background: #f9df93; color: #473513; font-size: 13px; }
+.valley-atlas { position: relative; width: 100%; aspect-ratio: 1.27; border: 3px solid #655a38; border-radius: 8px; overflow: hidden; background: #a5bd86; }
+#valley-map { width: 100%; height: 100%; image-rendering: pixelated; display: block; }
+.valley-tiles { position: absolute; inset: 0; display: grid; grid-template: repeat(3,1fr) / repeat(3,1fr); }
+.valley-tiles button { display: flex; align-items: flex-end; justify-content: center; min-width: 0; min-height: 48px; padding: 3px 1px; border: 1px dashed #3e533e88; border-radius: 0; color: #283d31; background: transparent; box-shadow: none; }
+.valley-tiles button[aria-pressed="true"] { box-shadow: inset 0 0 0 3px #ffe66f, inset 0 0 0 5px #5b532c; }
+.valley-tiles button span { background: #fffae2ef; padding: 2px 5px; border-radius: 4px; border: 1px solid #576343; font-size: 12px; line-height: 1.25; }
+.valley-tiles small { display: block; font-size: 10px; font-weight: 600; }
+.valley-tiles button:focus-visible { outline: 3px solid #244c86; outline-offset: -6px; }
+.valley-detail { background: #fffbee; border: 2px solid #9d9870; border-radius: 8px; margin-top: 8px; padding: 8px 10px; }
+.valley-detail h3 { display: flex; justify-content: space-between; align-items: center; gap: 5px; font-size: 16px; margin: 0; }
+.valley-detail p { font-size: 13px; line-height: 1.55; margin: 6px 0; }
+.valley-detail h3 button { min-height: 48px; padding: 4px 8px; font-size: 12px; }
+.valley-detail .yield-preview { font-weight: 700; color: #356343; }
+.valley-detail .trade-tip { color: #595841; }
+.valley-action,#continue-valley { width: 100%; min-height: 48px; color: #fff8da; background: #477053; border-color: #294b35; box-shadow: 0 2px #243a28; }
+.cargo-order { display: flex; align-items: center; justify-content: space-between; gap: 5px; padding: 7px 0; border-top: 1px dashed #a19773; font-size: 13px; }
+.cargo-order small { display: block; font-size: 12px; }
+.cargo-order button { min-height: 48px; font-size: 12px; padding: 4px 7px; }
+@media (orientation: landscape) and (max-height: 520px) {
+  #valley-dialog[open]::after { content: '縦向きにすると地図に戻れます'; margin: auto; padding: 12px; }
+  #valley-dialog[open] .valley-tabs, #valley-dialog[open] #valley-body, #valley-dialog[open] #valley-message { display: none; }
+}
+
 /* ---- 住人 ---- */
 .rescard { display: flex; gap: 10px; align-items: center; background: #fff; border: 2px solid var(--line); border-radius: 12px; padding: 8px 10px; margin: 8px 0; box-shadow: 0 3px 0 #e3cda6; }
 .fat { display: flex; align-items: center; gap: 3px; margin-top: 3px; }
