@@ -4,20 +4,28 @@
 const fs = require('fs');
 const path = require('path');
 const globals = require('globals');
+const espree = require('espree');
 
 const PROTO = path.join(__dirname, 'prototype');
 const protoFiles = fs.readdirSync(PROTO).filter(f => f.endsWith('.js'));
 
-// 行頭（字下げなし）の const / let / var / function / class を、そのファイルが出す名前として拾う
+// トップレベルの const / let / var / function / class を、そのファイルが出す名前として拾う
+// （ESLint に付いてくる構文解析器 espree を使う。const a = 1, b = 2; や分割代入も拾える）
 function topLevelNames(file) {
   const names = {};
   const src = fs.readFileSync(path.join(PROTO, file), 'utf8');
-  for (const m of src.matchAll(/^(?:async\s+)?(const|let|var|function\*?|class)\s+([A-Za-z_$][\w$]*)/gm)) {
-    names[m[2]] = m[1] === 'let' || m[1] === 'var' ? 'writable' : 'readonly';
-  }
-  // const { a, b } = … のような分割代入
-  for (const m of src.matchAll(/^(?:const|let|var)\s*\{([^}]*)\}/gm)) {
-    for (const n of m[1].split(',').map(s => s.split(':').pop().trim()).filter(Boolean)) names[n] = 'readonly';
+  const add = (id, kind) => { names[id] = kind === 'const' ? 'readonly' : 'writable'; };
+  const collect = (node, kind) => {
+    if (!node) return;
+    if (node.type === 'Identifier') add(node.name, kind);
+    else if (node.type === 'ObjectPattern') node.properties.forEach(p => collect(p.type === 'RestElement' ? p.argument : p.value, kind));
+    else if (node.type === 'ArrayPattern') node.elements.forEach(e => collect(e, kind));
+    else if (node.type === 'AssignmentPattern') collect(node.left, kind);
+    else if (node.type === 'RestElement') collect(node.argument, kind);
+  };
+  for (const n of espree.parse(src, { ecmaVersion: 2022, sourceType: 'script' }).body) {
+    if (n.type === 'VariableDeclaration') n.declarations.forEach(d => collect(d.id, n.kind));
+    else if ((n.type === 'FunctionDeclaration' || n.type === 'ClassDeclaration') && n.id) names[n.id.name] = 'readonly';
   }
   return names;
 }
@@ -27,7 +35,7 @@ const sharedFor = file => Object.assign({}, ...protoFiles.filter(f => f !== file
 const bugRules = {
   'no-undef': 'error',
   'no-const-assign': 'error',
-  'no-redeclare': ['error', { builtinGlobals: false }],   // render.js の moveTo はブラウザの window.moveTo と同名（わざと上書きしている）
+  'no-redeclare': ['error', { builtinGlobals: false }],   // render-core.js の moveTo はブラウザの window.moveTo と同名（わざと上書きしている）
   'no-dupe-keys': 'error',
   'no-dupe-args': 'error',
   'no-duplicate-case': 'error',
