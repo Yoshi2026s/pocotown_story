@@ -28,7 +28,7 @@ let lastRes = null;
 function updateTop() {
   const di = document.getElementById('dayinfo');
   di.innerHTML = S.phase === 'end'
-    ? `<span class="season">${icon64('flower')}</span><span class="daytext">試作おわり</span>`
+    ? `<span class="season">${icon64('flower')}</span><span class="daytext">開拓生活</span>`
     : `<span class="season">${icon64('flower')}</span><span class="daytext"><small>春</small>${S.day}<small>日目</small></span><span class="tod ${todOf(S.phase)}">${icon64(todOf(S.phase) === 'night' ? 'moon' : 'sun')}${phaseName[S.phase]}</span>`;
   const items = [['coin', 'コイン', S.res.coin], ['food', '食料', S.res.food], ['wood', '木材', S.res.wood]];
   document.getElementById('resinfo').innerHTML = items.map(([k, name, v]) =>
@@ -53,9 +53,13 @@ function phaseSplash() {
   lastSplash = key;
   if (S.phase === 'morning') splash(S.day === 1 ? 'ポコタウン物語' : `春 ${S.day}日目`, S.day === 1 ? '春 1日目・朝' : '朝になりました', S.day === 1 ? 'title' : 'morning');
   else if (S.phase === 'night' && !first) splash('夜', '配信の時間です', 'night');
-  else if (S.phase === 'end') splash('試作おわり', 'あそんでくれてありがとう', 'title');
+  else if (S.phase === 'end') splash('谷の開拓へ', '交易と町づくりはつづきます', 'title');
 }
+let lastStoryScene = '';
 function render() {
+  const scene = S.day + ':' + S.phase;
+  if (lastStoryScene !== scene && cam.inited && regionAt(...worldPoint(LW/2,LH/2))?.id !== 'town') { cam.target = null; centerCam(6.2,5.2); }
+  lastStoryScene = scene;
   panel.scrollTop = 0;
   UI.tod = todOf(S.phase);
   if (S.phase !== 'broadcast') { if (UI.stream) { UI.textQueue = []; UI.bubbles = []; } UI.stream = null; document.getElementById('phonewrap').hidden = true; document.getElementById('app').classList.remove('streaming'); }

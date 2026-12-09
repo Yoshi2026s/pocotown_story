@@ -4,7 +4,7 @@
  * 吹き出し・名札・浮かぶ数字は、文字がにじまないよう HTML で重ねる。
  */
 
-const N = 12;                 // 町は12×12
+const N = 12;                 // 中央の旧市街は12×12。谷全域はMAP_MIN..MAP_MAX
 const PX = 2;                 // 論理1ピクセル＝画面2ピクセル
 const TW = 32, TH = 16;       // 町のタイル（論理px）
 const RW = 48, RH = 24;       // 町長宅の中のマス
@@ -129,11 +129,8 @@ function isWater(x, y) { return (x <= 1 && y >= 9) || (x === 2 && y >= 10); }
 function isCleared(x, y) { return isOpen(x, y) || (x >= 5 && x <= 8 && y <= 1) || (x <= 1 && y >= 4 && y <= 6) || isPath(x, y); }
 function hash(x, y) { let h = x * 374761393 + y * 668265263; h = (h ^ (h >>> 13)) * 1274126177; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; }
 function tileKind(x, y) {
-  if (x < 0 || y < 0 || x >= N || y >= N) {   // 町の外：道と川はそのまま外へ続き、ほかは深い森
-    if ((x === 6 && y >= N) || (y === 5 && x < 0)) return 'path';
-    if (isWater(x, y)) return 'water';
-    return 'outer';
-  }
+  if (x < 0 || y < 0 || x >= N || y >= N) return frontierTerrain(x,y);
+  if ((x === 6 && y < 2) || (y === 5 && x >= 10)) return 'path';
   if (isPath(x, y)) return 'path';
   if (isWater(x, y)) return 'water';
   if (isCleared(x, y)) return 'grass';

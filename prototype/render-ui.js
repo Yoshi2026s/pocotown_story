@@ -52,6 +52,10 @@ function overlayItems(now) {
       const [lx, ly] = P(bd.x + bd.w / 2, bd.y + bd.h / 2, bd.field ? 4 : bd.H + bd.R + 8);
       items.push({ key: 'n' + bd.id, cls: 'nametag', html: bd.label, style: `--c:${bd.roof || '#6f9e4a'}`, x: lx * PX, y: ly * PX });
     }
+    for (const r of VALLEY_REGIONS) if (r.id !== 'town' && onScreen(r.x,r.y)) {
+      const [lx,ly] = P(r.x+1.2,r.y+1.2,25), p = S.frontier.plots[r.id];
+      items.push({ key: 'region-'+r.id, cls: 'nametag', html: p ? INDUSTRIES[p.kind].name+' Lv.'+p.level : r.name, x: lx*PX, y: ly*PX });
+    }
     if (UI.concernMark) { const [lx, ly] = P(1.3, 6.3, 28); items.push({ key: 'concern', cls: 'concern', html: '?', x: lx * PX, y: ly * PX }); }
   }
   return items;
@@ -83,6 +87,7 @@ function applyTimeOfDay() {
 
 /* ================= 毎フレーム ================= */
 function frame(now) {
+  if (valleyDialog.open) { requestAnimationFrame(frame); return; }
   UI.tick++;
   for (const e of UI.ents) {
     const dx = e.tx - e.x, dy = e.ty - e.y, d = Math.hypot(dx, dy);
@@ -103,6 +108,9 @@ function frame(now) {
   if (UI.view === 'town') applyTimeOfDay();
   drawPhoneScreen();
   setOverlay(overlayItems(now));
+  const mapIsVisible = UI.view === 'town' && !UI.stream;
+  document.getElementById('map-tools').hidden = !mapIsVisible;
+  if (mapIsVisible) document.getElementById('map-home').hidden = regionAt(...worldPoint(LW/2,LH/2))?.id === 'town';
   document.getElementById('draghint').hidden = UI.view !== 'town' || !!UI.stream;
   requestAnimationFrame(frame);
 }
@@ -112,13 +120,19 @@ function onScreen(x, y) { const [sx, sy] = P(x + 0.5, y + 0.5); return sx > -24 
 function drawTown() {
   ctx.fillStyle = '#558f45'; ctx.fillRect(0, 0, LW, LH);
   const objs = [];
-  for (let y = -OUT; y < N + OUT; y++) for (let x = -OUT; x < N + OUT; x++) {
+  const [[x0,x1],[y0,y1]] = visibleValleyBounds();
+  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
     if (!onScreen(x, y)) continue;
     drawTile(x, y);
     const k = tileKind(x, y);
     if (k === 'forest' || (k === 'outer' && hash(x + 31, y + 17) < 0.62 && !nearRoad(x, y))) objs.push({ k: x + y + 1, d: () => drawTree(x, y) });
     else if (k === 'rock' || (k === 'outer' && hash(x + 31, y + 17) > 0.97)) objs.push({ k: x + y + 1, d: () => drawRock(x, y) });
   }
+  for (const r of VALLEY_REGIONS) if (r.id !== 'town' && onScreen(r.x,r.y)) {
+    objs.push({ k: r.x + r.y + 2.8, d: () => drawDistrictSite(r,S.frontier.plots[r.id]) });
+    if (S.frontier.plots[r.id]) objs.push({ k: r.x + r.y + 0.5, d: () => drawTradeCart(r) });
+  }
+  if (S.frontier.fair) objs.push({ k: 16, d: drawValleyFair });
   for (const b of BUILDINGS) objs.push({ k: b.field ? b.x + b.y + 0.5 : b.x + b.w / 2 + b.y + b.h / 2, d: () => drawBuilding(b) });
   for (const f of FENCES) objs.push({ k: (f[0] + f[2]) / 2 + (f[1] + f[3]) / 2 - 0.1, d: () => drawFenceSeg(...f) });
   if (S.economy.project) objs.push({ k: TOWN_PROJECT_TILE.x + TOWN_PROJECT_TILE.y + 0.9, d: () => drawTownProject(S.economy.project) });
@@ -146,15 +160,26 @@ function splash(title, sub, kind) {
 
 /* ================= 操作：ドラッグで町を動かす、タップで家具を置く ================= */
 let drag = null;
-cv.addEventListener('pointerdown', ev => { cam.target = null; drag = { x: ev.clientX, y: ev.clientY, ox: cam.ox, oy: cam.oy, moved: false }; cv.setPointerCapture(ev.pointerId); });
+cv.addEventListener('pointerdown', ev => { if (drag || !ev.isPrimary) return; cam.target = null; drag = { id: ev.pointerId, x: ev.clientX, y: ev.clientY, ox: cam.ox, oy: cam.oy, moved: false }; cv.setPointerCapture(ev.pointerId); });
 cv.addEventListener('pointermove', ev => {
-  if (!drag || UI.view !== 'town') return;
+  if (!drag || drag.id !== ev.pointerId || UI.view !== 'town') return;
   const dx = (ev.clientX - drag.x) / PX, dy = (ev.clientY - drag.y) / PX;
   if (Math.abs(dx) + Math.abs(dy) > 3) drag.moved = true;
   if (drag.moved) { document.getElementById('draghint').classList.add('gone'); cam.ox = Math.round(drag.ox + dx); cam.oy = Math.round(drag.oy + dy); clampCam(); }
 });
-cv.addEventListener('pointerup', ev => { const d = drag; drag = null; if (!d || d.moved) return; onTap(ev); });
+const cancelMapDrag = () => { drag = null; };
+for (const type of ['pointercancel','lostpointercapture']) cv.addEventListener(type,cancelMapDrag);
+window.addEventListener('blur',cancelMapDrag);
+document.addEventListener('visibilitychange',cancelMapDrag);
+cv.addEventListener('pointerup', ev => { if (drag?.id !== ev.pointerId) return; const d = drag; drag = null; if (!d || d.moved) return; onTap(ev); });
 function onTap(ev) {
+  if (UI.view === 'town' && !UI.stream) {
+    const rect = cv.getBoundingClientRect();
+    const [x,y] = worldPoint((ev.clientX-rect.left)/PX,(ev.clientY-rect.top)/PX);
+    const region = regionAt(x,y);
+    if (region && region.id !== 'town') openValley(region.id);
+    return;
+  }
   if (UI.view !== 'house' || !(UI.placing || UI.moving)) return;
   const r = cv.getBoundingClientRect();
   const lx = (ev.clientX - r.left) / PX, ly = (ev.clientY - r.top) / PX;

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>ポコタウン物語 試作（2日間）</title>
+<title>ポコタウン物語｜雪解けの谷</title>
 <meta name="theme-color" content="#2c5a98">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -21,6 +21,7 @@
     <canvas id="cv" aria-label="町の様子"></canvas>
     <div id="overlay" aria-hidden="true"></div>
     <div id="ribbon" hidden></div>
+    <div id="map-tools"><button type="button" id="atlas-toggle">広域地図</button><button type="button" id="map-home" hidden>町へ戻る</button></div>
     <div id="draghint">ドラッグで町を見わたせます</div>
     <div id="phonewrap" hidden>
       <div class="phone2">
@@ -46,6 +47,11 @@
   </nav>
 </div>
 <div id="rotate" aria-live="polite"><div class="rot-phone"></div><b>スマホを縦向きにしてください</b><span>このゲームは縦画面で遊びます</span></div>
+<dialog id="valley-dialog" aria-labelledby="valley-title">
+  <header class="valley-head"><div><h2 id="valley-title">雪解けの谷　開拓地図</h2><p id="valley-ledger"></p></div><button type="button" id="valley-close" aria-label="地図を閉じる">閉じる</button></header>
+  <nav class="valley-tabs" aria-label="谷の経営"><button type="button" data-tab="map">地区と施設</button><button type="button" data-tab="cargo">定期便と注文</button></nav>
+  <div id="valley-message" role="status"></div><div id="valley-body"></div>
+</dialog>
 <div id="modal" hidden>
   <div id="modal-box">
     <div id="modal-body"></div>
@@ -55,12 +61,15 @@
 <!-- 読み込み順（classic script はトップレベルの名前を共有する。上のファイルが先に動く）
      描画：render-assets（定数・ドット絵・地図）を最初に。ほかの描画ファイルが読み込み時に使う。
      render-core のあと render-town・render-rooms・render-ui（読み込み時に hash や地図を使うため、この順）。
-     ゲーム：game-state（保存データの読み込み）を最初に。昼・夜・画面の関数は呼ばれたときに動くので順不同だが、元の並びのまま。
+     ゲーム：game-frontier と game-economy の初期値を定義してから、game-state が保存データを読み込む。昼・夜・画面の関数は呼ばれたときに動くので順不同だが、元の並びのまま。
      main.js は最後（すべての関数がそろってから起動する）。 -->
+<!-- 地区の座標と保存初期値を描画とゲームで共用する。 -->
+<script src="game-frontier.js"></script>
 <script src="render-assets.js"></script>
 <script src="render-core.js"></script>
 <script src="render-town.js"></script>
 <script src="render-rooms.js"></script>
+<script src="render-frontier.js"></script>
 <script src="render-ui.js"></script>
 <!-- 旧セーブの移行でも町づくりの初期値を使うため、状態の読み込みより先に定義する。 -->
 <script src="game-economy.js"></script>
@@ -68,6 +77,8 @@
 <script src="game-day.js"></script>
 <script src="game-night.js"></script>
 <script src="game-ui.js"></script>
+<!-- 地図の操作は状態と各画面を読み込んだ後に登録する。 -->
+<script src="frontier-ui.js"></script>
 <script src="main.js"></script>
 </body>
 </html>
